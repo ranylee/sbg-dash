@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#16171b">
+<title>SBG — дашборд руководителя</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="hide">
+  <div class="lhead"><img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175"></div>
+  <h1>SBG — реклама и&nbsp;заявки</h1>
+  <p class="sub">Вход по&nbsp;личному паролю. Страница сама узнает, кто вошёл.</p>
+  <label for="pw">Пароль</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button id="go">Войти</button>
+  <p id="msg" role="alert"></p>
+</div>
+
+<div id="app" class="hide">
+<header class="brand"><div class="in"><img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175"><span>Дашборд руководителя</span></div></header>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Реклама и&nbsp;заявки SBG</h1><p class="sub" id="upd"></p></div>
+    <button class="ava" id="ava" type="button" aria-label="Профиль" aria-expanded="false"></button>
+    <div class="prof hide" id="prof"><b id="pname"></b><span id="prole"></span><span id="pupd"></span><button class="out" id="out" type="button">Выйти на&nbsp;этом устройстве</button></div>
+  </div>
+  <div class="tabs sect hide" id="sects"></div>
+  <div id="v-prod">
+  <div class="tabs" id="dirs"></div>
+  <div class="tabs small" id="grains"></div>
+  <div class="period"><h2 id="ptitle"></h2><span>Другой период — нажмите строку в&nbsp;таблице ниже</span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h3 id="ctitle"></h3><div id="chart"></div>
+    <div class="legend"><span><i class="c2"></i>заявки</span><span><i class="c1"></i>из&nbsp;них квалы</span></div></div>
+  <div class="card"><div class="scroll"><table><thead><tr>
+    <th>Период</th><th>Расход</th><th>Заявки</th><th>Цена заявки</th><th>Квалы</th><th>Цена квала</th><th>Обработано</th><th>Без итога</th>
+  </tr></thead><tbody id="rows"></tbody></table></div></div>
+  <div class="note">Как читать:
+    <ul>
+      <li>Каждый продукт считается отдельно, общей суммы по&nbsp;всем продуктам здесь нет.</li>
+      <li>Заявка — обращение из&nbsp;рекламы, попавшее в&nbsp;Битрикс. Квал — заявка, которую менеджер после разговора отметил как&nbsp;подходящую.</li>
+      <li>Обработано — менеджер поставил по&nbsp;заявке итог. Без&nbsp;итога — заявка пока никем не&nbsp;разобрана.</li>
+      <li>Выходные и&nbsp;праздники в&nbsp;таблице по&nbsp;дням помечены. Заявка, пришедшая в&nbsp;такой день, ждёт итога до&nbsp;следующего рабочего дня, и&nbsp;это не&nbsp;недоработка&nbsp;менеджера.</li>
+      <li>Заявки стоят в&nbsp;том периоде, когда пришли. Квал по&nbsp;вчерашней заявке, поставленный сегодня, прибавится ко&nbsp;вчерашнему дню.</li>
+      <li>Расход — в&nbsp;долларах, по&nbsp;рекламному кабинету. Неделя — с&nbsp;понедельника по&nbsp;воскресенье. Сегодняшний день не&nbsp;показан: он ещё идёт.</li>
+      <li>Продажи: данных пока нет, поэтому числа не&nbsp;показаны.</li>
+    </ul>
+  </div>
+  </div>
+  <div id="v-jrn" class="hide">
+    <div class="tabs small" id="jdirs"></div>
+    <div class="card"><h3 id="jwt"></h3><ul class="jl" id="jwork"></ul></div>
+    <div class="card"><h3 id="jdt"></h3><ul class="jl" id="jdone"></ul></div>
+    <p class="note" id="jnote"></p>
+  </div>
+  <div id="v-mgr" class="hide">
+    <div class="tabs small" id="mmonths"></div>
+    <div class="card"><div class="scroll"><table><thead><tr>
+      <th>Менеджер</th><th>Заявок</th><th>С итогом</th><th>Квалов</th><th>Без итога</th><th>Без итога дольше 2&nbsp;дней</th><th>Первый ответ, часов</th><th>Ответ за час</th><th>Отсутствовал</th>
+    </tr></thead><tbody id="mrows"></tbody></table></div></div>
+    <div class="card"><h3>Отсутствия за&nbsp;месяц: отпуск, больничный, пауза</h3><ul class="list" id="abs"></ul></div>
+    <div class="card"><h3>Чужие перемещения: кто двигал не&nbsp;свои заявки и&nbsp;сделки</h3><div class="scroll"><table><thead><tr>
+      <th>Кто двигал</th><th>Чьи</th><th>Заявок</th><th>Сделок</th><th>Из&nbsp;них пока хозяин отсутствовал</th><th>Последний раз</th>
+    </tr></thead><tbody id="frows"></tbody></table></div>
+    <p class="note">Считается, когда стадию последним поменял не&nbsp;ответственный. Бот и&nbsp;Анвар не&nbsp;в&nbsp;счёт. Битрикс помнит только последнее перемещение, поэтому настоящих случаев может быть больше. Перемещение, пока хозяин отсутствовал, обычно означает замену, а&nbsp;не&nbsp;нарушение.</p></div>
+    <p class="note">Сначала смотрите отсутствия, потом цифры: «без итога» и долгий ответ у&nbsp;человека, которого не&nbsp;было на&nbsp;месте, — не&nbsp;его недоработка.</p>
+    <p class="note">Заявки стоят в&nbsp;месяце, когда пришли. Первый ответ — половина заявок получила итог быстрее этого времени; считаются рабочие часы, дни отсутствия менеджера не&nbsp;учитываются. «Ответ за&nbsp;час» — сколько заявок из&nbsp;посчитанных получили первый итог за&nbsp;60&nbsp;рабочих минут.</p>
+  </div>
+  <div id="v-log" class="hide">
+    <div class="card"><h3>Кто имеет доступ</h3><ul class="list" id="people"></ul></div>
+    <div class="card"><h3>Последние входы по&nbsp;паролю</h3><ul class="list" id="logins"></ul></div>
+    <p class="note">Вход по&nbsp;паролю запоминается на&nbsp;устройстве на&nbsp;30&nbsp;дней, поэтому в&nbsp;списке не&nbsp;каждое открытие страницы, а&nbsp;только ввод пароля. Новый пароль или новый профиль — напишите Разработке.</p>
+  </div>
+</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
