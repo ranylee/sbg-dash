@@ -2,19 +2,19 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="theme-color" content="#16171b">
+<meta name="theme-color" content="#0e1013">
 <title>SBG — сквозная аналитика</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="login" class="hide">
-  <div class="lhead"><img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175"></div>
-  <h1>SBG — реклама и&nbsp;продажи</h1>
+  <img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175">
+  <h1>Реклама и&nbsp;продажи</h1>
   <p class="sub">Вход по&nbsp;личному паролю. Страница сама узнает, кто вошёл.</p>
   <label for="pw">Пароль</label>
   <input id="pw" type="password" autocomplete="current-password">
@@ -23,16 +23,20 @@
 </div>
 
 <div id="app" class="hide">
-<header class="brand"><div class="in"><img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175"><span>Сквозная аналитика</span>
-  <button class="ava" id="ava" type="button" aria-label="Профиль" aria-expanded="false"></button>
-  <div class="prof hide" id="prof"><b id="pname"></b><span id="prole"></span><span id="pupd"></span><button class="out" id="out" type="button">Выйти на&nbsp;этом устройстве</button></div>
-</div></header>
-<nav class="nav" aria-label="Разделы"><div class="in" id="nav"></div></nav>
-<main class="wrap">
-  <h1 id="title"></h1>
-  <p class="sub" id="sub"></p>
-  <div id="view"></div>
-</main>
+  <header class="top">
+    <img src="logo.png" alt="SBG — Soft Business Group" width="552" height="175">
+    <div class="pills" id="pills"></div>
+    <button class="ava" id="ava" type="button" aria-label="Профиль" aria-expanded="false"></button>
+  </header>
+  <div class="sheet hide" id="prof"></div>
+  <div class="sheet hide" id="chk"></div>
+  <main id="main">
+    <div class="ctl" id="ctl"></div>
+    <div class="chips" id="chips"></div>
+    <div id="view"></div>
+    <footer class="defs" id="defs"></footer>
+  </main>
+  <nav class="tabbar" id="nav" aria-label="Разделы"></nav>
 </div>
 
 <script src="app.js"></script>
