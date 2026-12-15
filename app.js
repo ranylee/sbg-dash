@@ -214,13 +214,38 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     });
     return add(card(), ul);
   }
+  /* бюджеты месяца по продуктам (задача 1б): план из D.budgets, факт — расход кабинета из того же набора */
+  function budgets() {
+    var T = D.through, L = D.budgets || [], c = card(), ul = el('ul', 'rows bud'), sum = 0, nsum = 0, out = [], w0 = winStart();
+    L.forEach(function (r) {
+      var known = D.dirs.indexOf(r.dir) >= 0, li = el('li'), t = el('div', 't'), v = el('div', 'v'), nm = el('b', '', r.dir), fact = null, line;
+      var started = !!r.from && T >= r.from, same = r.to.slice(0, 7) === T.slice(0, 7);
+      var mo = known && same && D.ov && D.ov[r.dir] ? D.ov[r.dir].month.cur[0] : null;
+      if (known && started && r.from >= w0) fact = sumDays(r.dir, r.from, T < r.to ? T : r.to)[0];
+      if (!r.from) nm.appendChild(el('span', 'tag warn', r.total ? 'старт не назначен' : r.term || 'не в' + nb + 'этом месяце'));
+      else if (!started) nm.appendChild(el('span', 'tag', 'старт ' + dm(r.from)));
+      else if (T > r.to) nm.appendChild(el('span', 'tag', 'период закончен'));
+      else nm.appendChild(el('span', 'tag ok', 'идёт'));
+      line = r.from ? span([r.from, r.to]) + ',' + nb + plural(daysBetween(r.from, r.to) + 1, ['день', 'дня', 'дней']) : (r.total && r.term ? r.term.charAt(0).toUpperCase() + r.term.slice(1) : '');
+      add(t, nm, line ? el('span', '', line) : null, r.per_day ? el('span', '', usd0(r.per_day) + nb + 'в' + nb + 'день') : null, r.goal ? el('span', 'goal', 'Цель: ' + r.goal) : null);
+      if (ok(fact)) { var tr = el('div', 'ln' + (fact > r.budget ? ' over' : '')), f = el('i'); f.style.width = Math.min(100, Math.round(fact * 100 / r.budget)) + '%'; add(t, add(tr, f)); }
+      if (ok(mo) && mo > 0 && (!ok(fact) || Math.round(mo) !== Math.round(fact))) add(t, el('span', 'was', 'Расход кабинета с' + nb + '01.' + T.slice(5, 7) + ' по' + nb + dm(T) + nb + '—' + nb + usd0(mo) + (r.from ? ', вместе с' + nb + 'днями до начала плана.' : '.')));
+      add(v, el('b', '', usd0(r.budget)), el('span', '', ok(fact) ? 'потрачено ' + usd0(fact) : r.from && !started ? 'расхода по плану ещё нет' : known ? 'план не запущен' : 'расхода нет'));
+      if (r.total) { sum += r.budget; nsum++; } else out.push(r.dir);
+      add(ul, add(li, t, v));
+    });
+    if (!L.length) return add(c, el('p', 'empty', 'Бюджеты на месяц в' + nb + 'наборе не заданы.'));
+    if (nsum > 1) add(ul, add(el('li', 'sum'), add(el('div', 't'), el('b', '', 'Итого на ' + mname(L[0].to)), el('span', '', plural(nsum, ['продукт', 'продукта', 'продуктов']) + ', разбивка выше' + (out.length ? '. Без строки «' + out.join('», «') + '»' : ''))), add(el('div', 'v'), el('b', '', usd0(sum)))));
+    return add(c, ul);
+  }
   function vHome(v, p) {
     var al = D.alerts || [];
     add(v, add(sec('s-main', 'Главный показатель'), hero(S.dir)),
       add(sec('s-drops', 'Проседает' + (al.length ? ' · ' + al.length : '')), drops(al, 3)),
+      (D.budgets || []).length ? add(sec('s-bud', 'Бюджет на ' + mname(D.budgets[0].to) + ' · план по продуктам'), budgets(), el('p', 'small', 'План утверждает Руслан. Факт — расход рекламного кабинета Meta за дни плана, по' + nb + dm(D.through) + ' включительно.')) : null,
       add(sec('s-num', S.dir + ' · цифры периода'), numbers(S.dir, p, false)),
       D.dirs.length > 1 ? add(sec('s-dirs', 'Все направления'), dirRows(p), el('p', 'small', 'Каждое направление считается отдельно, общей суммы нет. Нажмите на строку, чтобы открыть направление.')) : null);
-    return [['s-main', 'Главное'], ['s-drops', 'Проседает'], ['s-num', 'Цифры'], D.dirs.length > 1 ? ['s-dirs', 'Направления'] : null];
+    return [['s-main', 'Главное'], ['s-drops', 'Проседает'], (D.budgets || []).length ? ['s-bud', 'Бюджет'] : null, ['s-num', 'Цифры'], D.dirs.length > 1 ? ['s-dirs', 'Направления'] : null];
   }
 
   /* ---------- Реклама ---------- */

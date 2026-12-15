@@ -184,6 +184,16 @@ button.row { all:unset; display:flex; align-items:center; gap:10px; width:100%; 
 .ptab td.off b { color:var(--dim); font-weight:500; }
 .mgrs > .card + .card { margin-top:8px; }
 
+/* Бюджет месяца по продуктам */
+.bud li { align-items:flex-start; }
+.bud .t b { text-wrap:balance; }
+.bud .t .goal { margin-top:3px; color:var(--dim); }
+.bud .t .was { margin-top:5px; color:var(--dim); }
+.bud .ln { height:5px; border-radius:99px; background:var(--card2); margin-top:8px; overflow:hidden; }
+.bud .ln i { display:block; height:100%; border-radius:99px; background:var(--good); }
+.bud .ln.over i { background:var(--bad); }
+.bud .tag { margin-left:6px; }
+
 /* Планшет: 700–1023 — шире колонка, блоки парами, панель снизу */
 @media (min-width:700px) {
   #app { max-width:980px; }
@@ -237,7 +247,11 @@ button.row { all:unset; display:flex; align-items:center; gap:10px; width:100%; 
   #s-main ~ #s-dirs .dirs li { border-top:0; padding:0; align-items:flex-start; }
   #s-main ~ #s-dirs .dirs li + li { border-left:1px solid var(--line); padding-left:28px; }
   #s-main ~ #s-dirs .dirs { gap:0; } #s-main ~ #s-dirs .dirs li { padding-right:20px; }
+  .bud { display:grid; grid-template-columns:1fr 1fr; column-gap:36px; }
+  .bud li:nth-child(2) { border-top:0; padding-top:0; }
+  .bud li.sum { grid-column:1 / -1; }
 }
+
 /* Широкий компьютер: плашки и профиль встают в одну строку с периодом и фильтром */
 @media (min-width:1280px) {
   #app { position:relative; }
