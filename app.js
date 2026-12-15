@@ -168,6 +168,13 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var f2 = D.ov && D.ov[dir] ? D.ov[dir].month.cur[2] : 0, pr = rows.filter(function (r) { return r[0] === prevKey; })[0], target = pr ? pr[3] : 0;
     var day = +T.slice(8, 10), dim = +addDays(addDays(mk + '-28', 4).slice(0, 8) + '01', -1).slice(8, 10);
     add(c, el('div', 'lbl', dir + ' · квалы за ' + mname(mk) + ', по' + nb + dm(T)));
+    var off = (D.budgets || []).filter(function (r) { return r.dir === dir && !r.from && !r.total; })[0];   // 1в: рекламы в этом месяце нет — без плана и без ориентира
+    if (off) {
+      add(c, add(el('div', 'big'), el('b', '', num(f2)), el('span', '', off.term || 'не в' + nb + 'этом месяце')),
+        el('p', 'verdict', 'План не' + nb + 'назначен: реклама в' + nb + 'этом месяце не' + nb + 'идёт' + (off.term ? ', ' + off.term : '') + '.'),
+        el('p', 'small', 'Показан факт: квалы по заявкам с' + nb + '01.' + mk.slice(5, 7) + '. Квалы по свежим заявкам ещё добавятся: менеджер ставит итог не в день заявки.'));
+      return c;
+    }
     if (!target) {
       add(c, add(el('div', 'big'), el('b', '', num(f2)), el('span', '', 'ориентира нет')),
         el('p', 'verdict', 'В прошлом месяце квалов по этому направлению не было, а план не задан: сравнивать не с чем.'));
@@ -230,12 +237,12 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       add(t, nm, line ? el('span', '', line) : null, r.per_day ? el('span', '', usd0(r.per_day) + nb + 'в' + nb + 'день') : null, r.goal ? el('span', 'goal', 'Цель: ' + r.goal) : null);
       if (ok(fact)) { var tr = el('div', 'ln' + (fact > r.budget ? ' over' : '')), f = el('i'); f.style.width = Math.min(100, Math.round(fact * 100 / r.budget)) + '%'; add(t, add(tr, f)); }
       if (ok(mo) && mo > 0 && (!ok(fact) || Math.round(mo) !== Math.round(fact))) add(t, el('span', 'was', 'Расход кабинета с' + nb + '01.' + T.slice(5, 7) + ' по' + nb + dm(T) + nb + '—' + nb + usd0(mo) + (r.from ? ', вместе с' + nb + 'днями до начала плана.' : '.')));
-      add(v, el('b', '', usd0(r.budget)), el('span', '', ok(fact) ? 'потрачено ' + usd0(fact) : r.from && !started ? 'расхода по плану ещё нет' : known ? 'план не запущен' : 'расхода нет'));
+      add(v, el('b', '', r.budget > 0 ? usd0(r.budget) : '—'), el('span', '', !(r.budget > 0) ? 'бюджет не' + nb + 'назначен' : ok(fact) ? 'потрачено ' + usd0(fact) : r.from && !started ? 'расхода по плану ещё нет' : known ? 'план не запущен' : 'расхода нет'));
       if (r.total) { sum += r.budget; nsum++; } else out.push(r.dir);
       add(ul, add(li, t, v));
     });
     if (!L.length) return add(c, el('p', 'empty', 'Бюджеты на месяц в' + nb + 'наборе не заданы.'));
-    if (nsum > 1) add(ul, add(el('li', 'sum'), add(el('div', 't'), el('b', '', 'Итого на ' + mname(L[0].to)), el('span', '', plural(nsum, ['продукт', 'продукта', 'продуктов']) + ', разбивка выше' + (out.length ? '. Без строки «' + out.join('», «') + '»' : ''))), add(el('div', 'v'), el('b', '', usd0(sum)))));
+    if (nsum > 1) add(ul, add(el('li', 'sum'), add(el('div', 't'), el('b', '', 'Итого на ' + mname(L[0].to)), el('span', '', plural(nsum, ['продукт', 'продукта', 'продуктов']) + ', разбивка выше' + (out.length ? (out.length > 1 ? '. Без строк «' : '. Без строки «') + out.join('», «') + '»' : ''))), add(el('div', 'v'), el('b', '', usd0(sum)))));
     return add(c, ul);
   }
   function vHome(v, p) {
