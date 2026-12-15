@@ -168,10 +168,10 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var f2 = D.ov && D.ov[dir] ? D.ov[dir].month.cur[2] : 0, pr = rows.filter(function (r) { return r[0] === prevKey; })[0], target = pr ? pr[3] : 0;
     var day = +T.slice(8, 10), dim = +addDays(addDays(mk + '-28', 4).slice(0, 8) + '01', -1).slice(8, 10);
     add(c, el('div', 'lbl', dir + ' · квалы за ' + mname(mk) + ', по' + nb + dm(T)));
-    var off = (D.budgets || []).filter(function (r) { return r.dir === dir && !r.from && !r.total; })[0];   // 1в: рекламы в этом месяце нет — без плана и без ориентира
+    var off = (D.budgets || []).filter(function (r) { return r.dir === dir && !r.from && (!r.total || r.to.slice(0, 7) > T.slice(0, 7)); })[0], offT = off && off.term ? (off.total ? 'запуск ' : '') + off.term : '';   // 1в: рекламы в этом месяце нет — без плана и без ориентира
     if (off) {
-      add(c, add(el('div', 'big'), el('b', '', num(f2)), el('span', '', off.term || 'не в' + nb + 'этом месяце')),
-        el('p', 'verdict', 'План не' + nb + 'назначен: реклама в' + nb + 'этом месяце не' + nb + 'идёт' + (off.term ? ', ' + off.term : '') + '.'),
+      add(c, add(el('div', 'big'), el('b', '', num(f2)), el('span', '', offT || 'не в' + nb + 'этом месяце')),
+        el('p', 'verdict', 'План на' + nb + 'этот месяц не' + nb + 'назначен' + (offT ? ', ' + offT : '') + '.'),
         el('p', 'small', 'Показан факт: квалы по заявкам с' + nb + '01.' + mk.slice(5, 7) + '. Квалы по свежим заявкам ещё добавятся: менеджер ставит итог не в день заявки.'));
       return c;
     }
@@ -229,7 +229,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       var started = !!r.from && T >= r.from, same = r.to.slice(0, 7) === T.slice(0, 7);
       var mo = known && same && D.ov && D.ov[r.dir] ? D.ov[r.dir].month.cur[0] : null;
       if (known && started && r.from >= w0) fact = sumDays(r.dir, r.from, T < r.to ? T : r.to)[0];
-      if (!r.from) nm.appendChild(el('span', 'tag warn', r.total ? 'старт не назначен' : r.term || 'не в' + nb + 'этом месяце'));
+      if (!r.from) nm.appendChild(el('span', 'tag warn', r.total ? (r.term ? 'старт уточняется' : 'старт не назначен') : r.term || 'не в' + nb + 'этом месяце'));
       else if (!started) nm.appendChild(el('span', 'tag', 'старт ' + dm(r.from)));
       else if (T > r.to) nm.appendChild(el('span', 'tag', 'период закончен'));
       else nm.appendChild(el('span', 'tag ok', 'идёт'));
@@ -249,7 +249,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var al = D.alerts || [];
     add(v, add(sec('s-main', 'Главный показатель'), hero(S.dir)),
       add(sec('s-drops', 'Проседает' + (al.length ? ' · ' + al.length : '')), drops(al, 3)),
-      (D.budgets || []).length ? add(sec('s-bud', 'Бюджет на ' + mname(D.budgets[0].to) + ' · план по продуктам'), budgets(), el('p', 'small', 'План утверждает Руслан. Факт — расход рекламного кабинета Meta за дни плана, по' + nb + dm(D.through) + ' включительно.')) : null,
+      (D.budgets || []).length ? add(sec('s-bud', 'Бюджет на ' + mname(D.budgets[0].to) + ' · план по продуктам'), budgets(), D.budgets.every(function (r) { return r.to.slice(0, 7) > D.through.slice(0, 7); }) ? el('p', 'small', 'До конца ' + MONG[+D.through.slice(5, 7) - 1] + ' рекламу по' + nb + 'плану не' + nb + 'запускаем: съёмка и' + nb + 'подготовка. План ' + MONG[+D.through.slice(5, 7) - 1] + nb + '—' + nb + '0' + nb + '$, реклама с' + nb + MONG[+D.budgets[0].to.slice(5, 7) - 1] + '.') : null, el('p', 'small', 'План утверждает Руслан. Факт — расход рекламного кабинета Meta за дни плана, по' + nb + dm(D.through) + ' включительно.')) : null,
       add(sec('s-num', S.dir + ' · цифры периода'), numbers(S.dir, p, false)),
       D.dirs.length > 1 ? add(sec('s-dirs', 'Все направления'), dirRows(p), el('p', 'small', 'Каждое направление считается отдельно, общей суммы нет. Нажмите на строку, чтобы открыть направление.')) : null);
     return [['s-main', 'Главное'], ['s-drops', 'Проседает'], (D.budgets || []).length ? ['s-bud', 'Бюджет'] : null, ['s-num', 'Цифры'], D.dirs.length > 1 ? ['s-dirs', 'Направления'] : null];
