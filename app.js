@@ -410,7 +410,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var anchors = cur[2](v, p).filter(Boolean);
     anchors.forEach(function (a, i) {
       var b = el('button', i ? '' : 'on', a[1]); b.type = 'button'; b.setAttribute('data-s', a[0]);
-      b.addEventListener('click', function () { var t = $(a[0]); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); ch.appendChild(b);
+      b.addEventListener('click', function () { var t = $(a[0]); if (!t) return; pick = a[0]; pickAt = Date.now(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); spy(); }); ch.appendChild(b);
     });
     var df = $('defs'); df.textContent = '';
     DEFS.forEach(function (x) { add(df, add(el('p'), el('b', '', x[0] + ' — '), document.createTextNode(x[1]))); });
@@ -420,9 +420,16 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function spy() {
     var bs = $('chips').children, best = null;
     for (var i = 0; i < bs.length; i++) { var t = $(bs[i].getAttribute('data-s')); if (t && t.getBoundingClientRect().top < 120) best = bs[i]; }
+    // 1д: нижние разделы до верха экрана не докручиваются — держим нажатую кнопку, а в конце страницы без нажатия горит последний раздел
+    var se = document.scrollingElement || document.documentElement, atEnd = window.innerHeight + se.scrollTop >= se.scrollHeight - 4, pb = null;
+    for (var k = 0; k < bs.length; k++) if (bs[k].getAttribute('data-s') === pick) pb = bs[k];
+    if (pb && (Date.now() - pickAt < 1200 || atEnd)) best = pb;
+    else { pick = null; if (atEnd && se.scrollTop > 0) best = bs[bs.length - 1]; }
     best = best || bs[0];
     for (var j = 0; j < bs.length; j++) bs[j].className = bs[j] === best ? 'on' : '';
+    var box = $('chips'); if (best && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, best.offsetLeft - (box.clientWidth - best.offsetWidth) / 2);
   }
+  var pick = null, pickAt = 0;
   var sp; window.addEventListener('scroll', function () { if (sp) return; sp = setTimeout(function () { sp = null; if (D) spy(); }, 80); }, { passive: true });
 
   function profile() {
