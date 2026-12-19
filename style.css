@@ -43,6 +43,13 @@ b,.num { font-variant-numeric:tabular-nums; }
 
 /* Период и фильтры */
 .ctl { padding:2px 14px 0; }
+/* переключатель бренда: SBG и Mertech на одном экране не смешиваются */
+.brand { display:flex; gap:4px; padding:4px; margin-bottom:10px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+.brand button { flex:1; border:0; background:transparent; border-radius:9px; padding:10px 14px; font-size:14px; line-height:1; color:var(--mute); white-space:nowrap; }
+.brand button[aria-pressed=true] { background:var(--ink); color:var(--bg); font-weight:650; }
+.top::before { content:'Mertech'; display:none; font-size:18px; font-weight:700; letter-spacing:.01em; line-height:20px; }
+.b-mertech .top img { display:none; } .b-mertech .top::before { display:block; }
+.rows li.nd b { font-weight:500; color:var(--mute); } .rows li.nd .v b { color:var(--ink); }
 .ribbon { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:0 14px; }
 .ribbon::-webkit-scrollbar, .chips::-webkit-scrollbar { display:none; }
 .ribbon button { flex:none; border:1px solid var(--line); background:transparent; border-radius:99px; padding:9px 13px; font-size:13px; line-height:1; color:var(--mute); white-space:nowrap; }
@@ -203,6 +210,7 @@ button.row { all:unset; display:flex; align-items:center; gap:10px; width:100%; 
   .defs p { break-inside:avoid; }
   .ribbon { margin:0; padding:0; }
   .ctl { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+  .ctl .brand { order:0; flex:0 0 auto; margin-bottom:0; }
   .ctl .ribbon { order:1; flex:1 1 auto; }
   .ctl .filters { order:2; margin-top:0; flex:0 0 auto; }
   .ctl .filters label { flex:0 0 200px; }
@@ -231,6 +239,9 @@ button.row { all:unset; display:flex; align-items:center; gap:10px; width:100%; 
   .tabbar button[aria-pressed=true] { background:var(--card2); }
   .top { padding:18px 32px 6px; justify-content:flex-end; }
   .top img { display:none; }
+  .b-mertech .top::before { display:none; }
+  .b-mertech .tabbar { background-image:none; }
+  .b-mertech .tabbar::before { content:'Mertech'; position:absolute; left:20px; top:24px; font-size:24px; font-weight:700; line-height:30px; }
   .ctl, #view { padding-left:32px; padding-right:32px; }
   .chips { padding-left:32px; padding-right:32px; }
   .defs { margin-left:32px; margin-right:32px; columns:3; }
