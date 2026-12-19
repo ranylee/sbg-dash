@@ -171,7 +171,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (S.tab === 'site') { var L = sites(); if (L.length > 1) fl.appendChild(sel('Сайт', L.map(function (x) { return [x.site, x.site]; }), S.site, function (v) { set('site', v); })); }
     else if (DO.length > 1) fl.appendChild(sel('Продукт', DO.map(function (d) { return [d, d]; }), S.dir, function (v) { S.cmon = null; S.pmon = null; set('dir', v); }));
     if (S.tab === 'sales' && R.owner && (R.owner.managers || []).length) {
-      var names = []; R.owner.managers.forEach(function (m) { if (names.indexOf(m.name) < 0) names.push(m.name); });
+      var names = []; R.owner.managers.forEach(function (m) { if ((!m.brand || m.brand === S.brand) && names.indexOf(m.name) < 0) names.push(m.name); });
+      if (S.mgr && names.indexOf(S.mgr) < 0) S.mgr = '';
       fl.appendChild(sel('Менеджер', [['', 'Все']].concat(names.sort().map(function (n) { return [n, n]; })), S.mgr, function (v) { set('mgr', v); }));
     }
     if (fl.children.length) c.appendChild(fl);
@@ -391,7 +392,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     return add(c, sg, ul, add(el('div', 'why'), el('b', '', r.weak < 0 ? 'Где рвётся: ' : 'Где рвётся — ' + D.steps[r.weak].toLowerCase().replace('кп,', 'КП,') + '. '), document.createTextNode(r.why)));
   }
   function managers() {
-    var O = R.owner || {}, ms = O.managers || [], months = [], w = el('div', 'mgrs');
+    var O = R.owner || {}, split = (O.managers || []).some(function (m) { return m.brand; }), ms = (O.managers || []).filter(function (m) { return !m.brand || m.brand === S.brand; }), months = [], w = el('div', 'mgrs');
+    (O.managers || []).forEach(function (m) { if (months.indexOf(m.period) < 0) months.push(m.period); });
     ms.forEach(function (m) { if (months.indexOf(m.period) < 0) months.push(m.period); });
     months.sort(); var mon = months[months.length - 1];
     if (!mon) return add(card(), el('p', 'empty', 'Данных по менеджерам пока нет.'));
@@ -404,8 +406,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         cell(num(m.no_result_old), 'без итога дольше 2' + nb + 'дней'), cell(ok(m.speed_h) ? String(m.speed_h).replace('.', ',') + nb + 'ч' : '—', 'до первого ответа'), cell(m.speed_n ? m.in_60 + ' из ' + m.speed_n : '—', 'ответ за час'));
       add(w, add(c, add(el('div', 'mgh'), el('b', '', m.name), ad ? el('span', '', 'отсутствовал ' + plural(ad, ['день', 'дня', 'дней'])) : null), g));
     });
-    if (!w.children.length) add(w, add(card(), el('p', 'empty', 'У этого менеджера заявок за ' + mname(mon) + ' нет.')));
-    add(w, el('p', 'small', 'За ' + mname(mon) + nb + mon.slice(0, 4) + '. Менеджеры показаны по' + nb + 'SBG и' + nb + 'Mertech вместе: в' + nb + 'данных у' + nb + 'менеджера нет бренда. Виден только владельцу. Сначала смотрите отсутствия: «без итога» у человека, которого не было на месте, — не его недоработка.'));
+    if (!w.children.length) add(w, add(card(), el('p', 'empty', (S.mgr ? 'У этого менеджера заявок ' : 'Заявок ') + S.brand + ' за ' + mname(mon) + ' нет.')));
+    add(w, el('p', 'small', 'За ' + mname(mon) + nb + mon.slice(0, 4) + '. ' + (split ? 'Только заявки ' + S.brand + ': бренды не' + nb + 'смешиваются.' : 'Менеджеры показаны по' + nb + 'SBG и' + nb + 'Mertech вместе.') + ' Виден только владельцу. Сначала смотрите отсутствия: «без итога» у человека, которого не было на месте, — не его недоработка.'));
     return w;
   }
   function tasks(dir) {
