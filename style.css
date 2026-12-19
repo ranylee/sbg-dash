@@ -271,3 +271,7 @@ button.row { all:unset; display:flex; align-items:center; gap:10px; width:100%; 
   .ctl .pline { margin-right:-300px; }
   .sheet { position:absolute; right:0; top:62px; z-index:7; width:380px; }
 }
+
+/* Сегодня: неполный день, пунктирная рамка — чтобы не путали с полными днями */
+.tday .met { border-style:dashed; }
+#s-today .small { text-wrap:pretty; }

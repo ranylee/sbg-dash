@@ -10,13 +10,13 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   var SVG = 'http://www.w3.org/2000/svg', nb = ' ';
   var $ = function (id) { return document.getElementById(id); };
   var EXEC = 'https://script.google.com/macros/s/AKfycbzr1MgGitY9xM32ObS8BLFiTDtWoeWmhpp3FPrUvXEN7e5PtP55F7yPwIRoEzexghgl/exec';
-  function api(body, done) {
+  function api(body, done, quiet) {
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
     fetch(EXEC, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                   credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'follow', signal: ctl ? ctl.signal : undefined })
       .then(function (x) { return x.ok ? x.json() : null; })
-      .then(function (r) { clearTimeout(tm); if (r === null) fail(); else done(r); })
-      .catch(function () { clearTimeout(tm); fail(); });
+      .then(function (r) { clearTimeout(tm); if (r === null) { if (!quiet) fail(); } else done(r); })
+      .catch(function () { clearTimeout(tm); if (!quiet) fail(); });
   }
   var store = { get: function () { try { return localStorage.getItem('sbgdash'); } catch (e) { return null; } },
                 set: function (v) { try { if (v) localStorage.setItem('sbgdash', v); else localStorage.removeItem('sbgdash'); } catch (e) {} } };
@@ -120,7 +120,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (up.slice(0, 10) !== now) bad = true;
     list.push(['Цифры по', dmy(D.through) + ' включительно']);
     if (D.through !== addDays(now, -1)) bad = true;
-    if (D.skipped && D.skipped.length) { bad = true; D.skipped.forEach(function (x) { list.push(['Не собрано', x]); }); } else list.push(['Утренний сбор', 'всё собрано']);
+    list.push(['Сегодня', D.today && up.slice(0, 10) === now ? 'отдельной строкой, на' + nb + up.slice(11, 16) : 'ещё не собрано']);
+    if (D.skipped && D.skipped.length) { bad = true; D.skipped.forEach(function (x) { list.push(['Не собрано', x]); }); } else list.push(['Сбор', 'всё собрано']);
     sites().forEach(function (s) { (s.wait || []).forEach(function (w) { list.push([s.site, w]); }); });
     return { bad: bad, list: list };
   }
@@ -134,7 +135,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     add(p, a, b);
     var k = $('chk'), ul = el('ul'); k.textContent = '';
     c.list.forEach(function (x) { add(ul, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
-    add(k, el('b', '', c.bad ? 'К цифрам есть замечания' : 'Цифрам можно верить'), el('span', '', 'Набор собирает скрипт каждое утро в 07:30, без нейросети.'), ul);
+    add(k, el('b', '', c.bad ? 'К цифрам есть замечания' : 'Цифрам можно верить'), el('span', '', 'Набор собирает скрипт каждые 30' + nb + 'минут с' + nb + '07:30 до' + nb + '23:30, без нейросети. Страница подтягивает новое сама.'), ul);
   }
   function controls(p) {
     var c = $('ctl'), rb = el('div', 'ribbon'), B = brands(); c.textContent = '';
@@ -297,10 +298,22 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (nsum > 1) add(ul, add(el('li', 'sum'), add(el('div', 't'), el('b', '', 'Итого на ' + mname(L[0].to)), el('span', '', plural(nsum, ['продукт', 'продукта', 'продуктов']) + ', разбивка выше' + (out.length ? (out.length > 1 ? '. Без строк «' : '. Без строки «') + out.join('», «') + '»' : ''))), add(el('div', 'v'), el('b', '', usd0(sum)))));
     return add(c, ul);
   }
+  // Сегодня: неполный день на момент последнего сбора. Показываем, только если сбор был сегодня (по Ташкенту).
+  function today(dir) {
+    var up = D.updated || '', now = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), a = [0, 0, 0, 0, 0];
+    if (!D.today || up.slice(0, 10) !== now) return null;
+    (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { var x = D.today[d]; if (x) for (var i = 0; i < 5; i++) a[i] += x[i]; });
+    if (isAll(dir) && nd() && ok(nd().today)) a[0] += nd().today;
+    var g = el('div', 'grid tday');
+    add(g, met(usd0(a[0]), 'расход', 'кабинет Meta'), met(num(a[1]), 'заявки', 'дошли в' + nb + 'Битрикс'),
+      met(num(a[2]), 'квалы', 'итог менеджера'), met(num(a[4]), 'без итога', 'менеджер ещё не отметил'));
+    return add(sec('s-today', 'Сегодня · на' + nb + up.slice(11, 16)), g, el('p', 'small', 'День ещё идёт: цифры неполные и' + nb + 'в' + nb + 'периоды ниже не входят. Обновляется каждые 30' + nb + 'минут.'));
+  }
   function vHome(v, p) {
     var al = (D.alerts || []).filter(function (a) { return inBrand(a.dir); }), BL = buds(), many = bdirs().length > 1, all = isAll(S.dir), mT = MONG[+D.through.slice(5, 7) - 1];
     var sDrops = add(sec('s-drops', 'Проседает' + (al.length ? ' · ' + al.length : '')), drops(al, 3));
     var sBud = BL.length ? add(sec('s-bud', 'Бюджет ' + S.brand + ' на ' + mname(BL[0].to) + (many ? ' · план по продуктам' : '')), budgets(), BL.every(function (r) { return r.to.slice(0, 7) > D.through.slice(0, 7); }) ? el('p', 'small', 'До конца ' + mT + ' рекламу по' + nb + 'плану не' + nb + 'запускаем: съёмка и' + nb + 'подготовка. План ' + mT + nb + '—' + nb + '0' + nb + '$, реклама с' + nb + MONG[+BL[0].to.slice(5, 7) - 1] + '.') : null, el('p', 'small', 'План утверждает Руслан. Факт — расход рекламного кабинета Meta за дни плана, по' + nb + dm(D.through) + ' включительно.')) : null;
+    add(v, today(S.dir));
     if (all) {
       add(v, add(sec('s-num', S.dir + ' · цифры периода'), numbers(S.dir, p, false)),
         add(sec('s-main', 'Продукты ' + S.brand), dirRows(p), el('p', 'small', '«' + S.dir + '» — сумма этих строк. Нажмите на продукт, чтобы открыть его план и воронку.')),
@@ -453,7 +466,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     ['Квал', 'заявка, по которой менеджер после разговора поставил итог «целевой»: клиент подходит под продукт.'],
     ['Сделка', 'заявка, которая стала сделкой в воронке Битрикса.'],
     ['Продажи', 'из рекламы в Битриксе пока не отмечаются, поэтому «нет данных», а не ноль.'],
-    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день не входит: он ещё идёт.']];
+    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день показан отдельной строкой «Сегодня»: он ещё идёт, поэтому в' + nb + 'периоды и' + nb + 'сравнения не входит.']];
   function draw() {
     var B = brands(), saved = bstore.get();
     if (B.indexOf(S.brand) < 0) S.brand = B.indexOf(saved) >= 0 ? saved : B[0];
@@ -531,6 +544,16 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   $('go').addEventListener('click', login);
   $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
   $('ava').addEventListener('click', function (e) { e.stopPropagation(); $('chk').classList.add('hide'); var h = $('prof').classList.toggle('hide'); $('ava').setAttribute('aria-expanded', String(!h)); });
+
+  // Новые цифры без перезагрузки: раз в 5 минут и при возврате на вкладку; перерисовка — только если набор обновился.
+  function refresh() {
+    var tk = store.get();
+    if (!tk || !D || document.hidden || $('app').classList.contains('hide')) return;
+    var ae = document.activeElement; if (ae && /^(INPUT|SELECT)$/.test(ae.tagName)) return;
+    api({ api: 'data', token: tk }, function (r) { if (r && r.ok && r.data && r.data.updated !== D.updated) { var y = window.scrollY; R = r; D = r.data; prep(); draw(); window.scrollTo(0, y); } }, true);
+  }
+  setInterval(refresh, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 
   var t = store.get();
   if (!t) ask('');
