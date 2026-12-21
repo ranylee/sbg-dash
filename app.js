@@ -5,8 +5,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   'use strict';
   var D = null, R = null;
   var S = { tab: 'home', per: 'week', from: null, to: null, brand: null, dir: null, mgr: '', site: null, cmon: null, pmon: null, allDrops: false };
-  var ROLE = { owner: 'Полная панель: продукты, менеджеры, входы', boss: 'Руководитель: цифры по продуктам и журнал задач', mertech: 'Mertech: цифры направления и журнал задач' };
-  var RNAME = { owner: 'полная панель', boss: 'руководитель', mertech: 'только Mertech' };
+  var ROLE = { owner: 'Полная панель: продукты, менеджеры, входы', boss: 'Руководитель: цифры по продуктам и журнал задач', mertech: 'Mertech: цифры направления и журнал задач', content: 'Контент: сайт и публикации обоих брендов' };
+  var RNAME = { owner: 'полная панель', boss: 'руководитель', mertech: 'только Mertech', content: 'сайт и контент' };
   var SVG = 'http://www.w3.org/2000/svg', nb = ' ';
   var $ = function (id) { return document.getElementById(id); };
   var EXEC = 'https://script.google.com/macros/s/AKfycbzr1MgGitY9xM32ObS8BLFiTDtWoeWmhpp3FPrUvXEN7e5PtP55F7yPwIRoEzexghgl/exec';
@@ -47,7 +47,10 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
 
   /* ---------- бренды: Mertech и SBG на экране не смешиваются (PM, 19.12.2026) ---------- */
   function brandOf(d) { return /mertech/i.test(String(d)) ? 'Mertech' : 'SBG'; }
-  function brands() { return ['Mertech', 'SBG'].filter(function (b) { return D.dirs.some(function (d) { return brandOf(d) === b; }); }); }
+  /* Роль «Контент» получает с сервера только блоки «Сайт» и «Контент»: списка продуктов и дней у неё нет — бренды берём из самих блоков. */
+  function norm() { D.dirs = D.dirs || []; D.day = D.day || {}; }
+  function lim() { return !D.dirs.length; }
+  function brands() { var src = lim() ? (D.site || []).concat(D.content || []).map(function (x) { return x.dir; }) : D.dirs; return ['Mertech', 'SBG'].filter(function (b) { return src.some(function (d) { return brandOf(d) === b; }); }); }
   function bdirs() { return D.dirs.filter(function (d) { return brandOf(d) === S.brand; }); }
   function allKey(b) { return b + ' всего'; }
   function isAll(d) { return D.dirs.indexOf(d) < 0; }
@@ -120,8 +123,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (up.slice(0, 10) !== now) bad = true;
     list.push(['Цифры по', dmy(D.through) + ' включительно']);
     if (D.through !== addDays(now, -1)) bad = true;
-    list.push(['Сегодня', D.today && up.slice(0, 10) === now ? 'отдельной строкой, на' + nb + up.slice(11, 16) : 'ещё не собрано']);
-    if (D.skipped && D.skipped.length) { bad = true; D.skipped.forEach(function (x) { list.push(['Не собрано', x]); }); } else list.push(['Сбор', 'всё собрано']);
+    if (!lim()) list.push(['Сегодня', D.today && up.slice(0, 10) === now ? 'отдельной строкой, на' + nb + up.slice(11, 16) : 'ещё не собрано']);
+    if (D.skipped && D.skipped.length) { bad = true; D.skipped.forEach(function (x) { list.push(['Не собрано', x]); }); } else if (!lim()) list.push(['Сбор', 'всё собрано']);
     sites().forEach(function (s) { (s.wait || []).forEach(function (w) { list.push([s.site, w]); }); });
     return { bad: bad, list: list };
   }
@@ -148,7 +151,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       });
       c.appendChild(bs);
     }
-    [['yest', 'Вчера'], ['week', '7' + nb + 'дней'], ['pweek', 'Прошлые 7' + nb + 'дней'], ['month', 'Месяц'], ['custom', 'Свой период']].forEach(function (x) {
+    [['yest', 'Вчера'], ['week', '7' + nb + 'дней'], ['pweek', 'Прошлые 7' + nb + 'дней'], ['month', 'Месяц'], ['custom', 'Свой период']].filter(function (x) { return !lim() || x[0] === 'week' || x[0] === 'month'; }).forEach(function (x) {
       var b = el('button', '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String((S.per === x[0]) || (x[0] === 'week' && p.kind === 'week' && S.per !== 'custom')));
       b.addEventListener('click', function () { if (x[0] === 'custom' && !S.from) { S.from = D.periods.week.cur[0]; S.to = D.through; } set('per', x[0]); });
       rb.appendChild(b);
@@ -457,27 +460,99 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         met(q[2] ? money(q[0] / q[2]) : '—', 'цена клика', 'расход ÷ клики', delta(div(q[0], q[2]), div(h[0], h[2]), 'down')), met(String(q[3]).replace('.', ','), 'конверсии', 'засчитал сам кабинет', delta(q[3], h[3], 'up')));
       s3.appendChild(ag);
     } else { w.forEach(function (x) { add(wl, add(el('li'), el('b', '', x))); }); add(s3, add(card(), el('p', 'empty', 'Ещё не подключено. Появится здесь же, как только дадут доступ:'), w.length ? wl : null)); wl.style.marginTop = '10px'; }
-    add(v, s3, add(sec('s-cont', 'Контент · посты и охваты'), add(card(), el('p', 'empty', 'Цифр по постам, охватам и подписчикам в' + nb + 'наборе пока нет: Instagram и Telegram к' + nb + 'дашборду не подключены.'))));
-    return [['s-site', 'Сайт'], r.week ? ['s-src', 'Источники'] : null, ['s-ctx', 'Контекст'], ['s-cont', 'Контент']];
+    add(v, s3);
+    return [['s-site', 'Сайт'], r.week ? ['s-src', 'Источники'] : null, ['s-ctx', 'Контекст']];
+  }
+
+  /* ---------- Контент: Telegram и Instagram своих каналов (ТЗ PM 21.12.2026) ---------- */
+  var WD = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+  var PV = ['просмотр', 'просмотра', 'просмотров'], PST = ['пост', 'поста', 'постов'];
+  function postList(title, list, max, metric) {
+    if (!list.length) return null;
+    var box = el('div'), ul = el('ul', 'rows posts');
+    list.forEach(function (x) {
+      var a = el('a', '', x[1]), bar = el('span', 'pbar'), fill = el('i');
+      a.href = x[4]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      fill.style.width = ok(x[2]) && max ? Math.max(2, Math.round(x[2] * 100 / max)) + '%' : '0';
+      add(ul, add(el('li', x[6] ? 'fresh' : ''), add(el('div', 't'), a, el('span', '', dm(x[0]) + ', ' + x[5] + (x[3] ? ', реакций ' + num(x[3]) : '') + (x[6] ? ', ещё набирает' : ''))),
+        add(el('div', 'v'), el('b', '', ok(x[2]) ? num(x[2]) : 'нет данных'), el('span', '', metric)), add(bar, fill)));
+    });
+    return add(box, el('h3', 'lst', title), ul);
+  }
+  function groupRows(list, name) {
+    var ul = el('ul', 'rows'), max = list[0][2] || 1;
+    list.forEach(function (x) {
+      var bar = el('span', 'pbar'), fill = el('i'); fill.style.width = Math.max(2, Math.round(x[2] * 100 / max)) + '%';
+      add(ul, add(el('li', 'posts-g'), add(el('div', 't'), el('b', '', name(x[0])), el('span', '', plural(x[1], PST))), add(el('div', 'v'), el('b', '', num(x[2])), el('span', '', 'в' + nb + 'среднем')), add(bar, fill)));
+    });
+    return ul;
+  }
+  function vNet(v, n, key, title, g, gname, tail) {
+    var id = 's-' + key, s1 = sec(id, title + ' · ' + gname), out = [[id, title]];
+    if (!n || n.wait) {
+      add(v, add(s1, add(card(), el('p', 'empty', 'Нет данных: ' + (n ? n.wait : 'площадка в' + nb + 'набор не попала') + '. Цифры появятся здесь сами, как только сбор пройдёт.'))));
+      return out;
+    }
+    var a = n[g].cur, b = n[g].prev, gr = el('div', 'grid'), ds = n.dsubs[g], link = el('a', 'chan', (key === 'ig' ? '@' : 't.me/') + n.name);
+    link.href = n.link; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    var dsub = ok(ds) ? el('span', 'dl' + (ds > 0 ? ' good' : ds < 0 ? ' bad' : ''), ds ? (ds > 0 ? '▲ +' : '▼ −') + num(Math.abs(ds)) + nb + 'за' + nb + (g === 'month' ? 'месяц' : '7' + nb + 'дней') : 'без изменений')
+      : el('span', 'dl', n.since ? 'история с' + nb + dm(n.since) : 'нет сравнения');
+    add(gr, met(ok(n.subs) ? num(n.subs) : 'нет данных', 'подписчики', 'на' + nb + dm(n.updated), dsub, !ok(n.subs)),
+      met(num(a[0]), 'посты', 'вышло за отрезок', delta(a[0], b[0], 'up')),
+      met(ok(a[1]) ? num(a[1]) : 'нет данных', n.metric + ' на' + nb + 'пост', a[1] === null ? (a[4] ? 'посты ещё набирают' : 'постов не было') : 'среднее по' + nb + plural(a[2], ['посту', 'постам', 'постам']) + (a[4] ? ', ещё ' + a[4] + nb + (a[4] === 1 ? 'набирает' : 'набирают') : ''), delta(a[1], b[1], 'up'), !ok(a[1])),
+      met(num(a[3]), key === 'ig' ? 'лайки и' + nb + 'комментарии' : 'реакции', 'под постами за отрезок', delta(a[3], b[3], 'up')));
+    add(s1, add(el('p', 'chanline'), link, n.stale ? document.createTextNode(' — последний сбор ' + dm(n.stale) + ' не прошёл, цифры от прошлого раза') : null), gr);
+    if (n.since && !ok(ds)) add(s1, el('p', 'small', 'Историю подписчиков площадка не отдаёт: дашборд записывает её сам с' + nb + dm(n.since) + '. Изменение за' + nb + (g === 'month' ? 'месяц' : '7' + nb + 'дней') + ' появится, когда накопится отрезок.'));
+    v.appendChild(s1);
+    var L = n.posts[g], all = L.top.concat(L.low, L.fresh), max = 0, pid = id + 'p', s2 = sec(pid, 'Посты за отрезок'), c2 = card();
+    all.forEach(function (x) { if (ok(x[2]) && x[2] > max) max = x[2]; });
+    if (!all.length) c2.appendChild(el('p', 'empty', 'За этот отрезок постов не было.'));
+    else {
+      add(c2, postList('Лучшие', L.top, max, (key === 'ig' ? 'охват' : 'просмотров')), postList('Слабые', L.low, max, (key === 'ig' ? 'охват' : 'просмотров')), postList('Ещё набирают', L.fresh, max, 'пока'));
+      if (L.top.length && !L.low.length) c2.appendChild(el('p', 'small', 'Слабые не выделены: для этого нужно больше трёх постов старше 3' + nb + 'дней за отрезок.'));
+    }
+    add(v, add(s2, c2, el('p', 'small', 'Пост моложе 3' + nb + 'дней ещё набирает ' + n.metric + ' и в' + nb + 'средние не входит. Старые посты успели набрать больше, поэтому свежий отрезок обычно выглядит слабее прошлого.')));
+    out.push([pid, 'Посты' + tail]);
+    var fid = id + 'f', s3 = sec(fid, 'Что заходит лучше'), since = n.from ? 'с' + nb + dm(n.from) : 'за всё время сбора';
+    var two = el('div', 'two');
+    if (n.fmt) add(two, add(card(), el('h3', 'lst', 'Формат'), groupRows(n.fmt, function (k) { return k.charAt(0).toUpperCase() + k.slice(1); })));
+    else add(two, add(card(), el('h3', 'lst', 'Формат'), el('p', 'empty', 'Мало данных: нужно не меньше 10' + nb + 'постов старше 3' + nb + 'дней, сейчас ' + n.base + '.')));
+    if (n.wd) add(two, add(card(), el('h3', 'lst', 'День недели'), groupRows(n.wd, function (k) { return WD[k].charAt(0).toUpperCase() + WD[k].slice(1); })));
+    else add(two, add(card(), el('h3', 'lst', 'День недели'), el('p', 'empty', 'Мало данных: нужно не меньше 10' + nb + 'постов старше 3' + nb + 'дней, сейчас ' + n.base + '.')));
+    s3.appendChild(two);
+    add(v, add(s3, el('p', 'small', 'Считается по' + nb + plural(n.base, ['посту', 'постам', 'постам']) + ' ' + since + ', а' + nb + 'не' + nb + 'за выбранный отрезок. Группы меньше 3' + nb + 'постов не показаны.')));
+    out.push([fid, 'Форматы' + tail]);
+    return out;
+  }
+  function vContent(v, p) {
+    var r = (D.content || []).filter(function (x) { return inBrand(x.dir); })[0];
+    if (!r) { add(v, add(sec('s-tg'), add(card(), el('p', 'empty', 'Данных по контенту в' + nb + 'наборе пока нет.')))); return [['s-tg', 'Контент']]; }
+    var g = p.kind === 'month' ? 'month' : 'week', gname = g === 'month' ? 'месяц' : '7' + nb + 'дней';
+    var out = vNet(v, r.tg, 'tg', 'Telegram', g, gname, '');
+    if (p.kind !== 'week' && p.kind !== 'month') v.firstChild.appendChild(el('p', 'small', 'По контенту в' + nb + 'наборе есть только 7' + nb + 'дней и месяц, поэтому здесь показаны последние 7' + nb + 'дней (' + span(D.periods.week.cur) + ').'));
+    return out.concat(vNet(v, r.ig, 'ig', 'Instagram', g, gname, ' IG'));
   }
 
   /* ---------- каркас ---------- */
-  var ICON = { home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', ads: 'M4 20V10M10 20V4M16 20v-8M22 20H2', sales: 'M3 4h18l-7 8v7l-4-2v-5z', site: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' };
-  var TABS = [['home', 'Главная', vHome], ['ads', 'Реклама', vAds], ['sales', 'Продажи', vSales], ['site', 'Сайт и контент', vSite]];
-  var DEFS = [['Заявка', 'человек оставил контакты в форме рекламы Meta, и бот завёл её в Битрикс. Заявки с сайта считаются отдельно, в разделе «Сайт и контент».'],
+  var ICON = { home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', ads: 'M4 20V10M10 20V4M16 20v-8M22 20H2', sales: 'M3 4h18l-7 8v7l-4-2v-5z', site: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', content: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5' };
+  var TABS = [['home', 'Главная', vHome], ['ads', 'Реклама', vAds], ['sales', 'Продажи', vSales], ['site', 'Сайт', vSite], ['content', 'Контент', vContent]];
+  function tabs() { return lim() ? TABS.filter(function (t) { return t[0] === 'site' || t[0] === 'content'; }) : TABS; }
+  var DEFS = [['Заявка', 'человек оставил контакты в форме рекламы Meta, и бот завёл её в Битрикс. Заявки с сайта считаются отдельно, в разделе «Сайт».'],
     ['Квал', 'заявка, по которой менеджер после разговора поставил итог «целевой»: клиент подходит под продукт.'],
     ['Сделка', 'заявка, которая стала сделкой в воронке Битрикса.'],
     ['Продажи', 'из рекламы в Битриксе пока не отмечаются, поэтому «нет данных», а не ноль.'],
-    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день показан отдельной строкой «Сегодня»: он ещё идёт, поэтому в' + nb + 'периоды и' + nb + 'сравнения не входит.']];
+    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день показан отдельной строкой «Сегодня»: он ещё идёт, поэтому в' + nb + 'периоды и' + nb + 'сравнения не входит.'],
+    ['Контент', 'посты своих каналов в' + nb + 'Telegram и' + nb + 'Instagram. Telegram читается с' + nb + 'открытой страницы канала раз в' + nb + 'день. Пост моложе 3' + nb + 'дней ещё набирает просмотры и' + nb + 'в' + nb + 'средние не входит.', 1]];
   function draw() {
     var B = brands(), saved = bstore.get();
     if (B.indexOf(S.brand) < 0) S.brand = B.indexOf(saved) >= 0 ? saved : B[0];
     var DO = dirOpts(); if (DO.indexOf(S.dir) < 0) S.dir = DO[0];
     $('app').className = S.brand === 'Mertech' ? 'b-mertech' : '';
-    var p = period(), n = $('nav'), v = $('view'), ch = $('chips'), cur = TABS.filter(function (t) { return t[0] === S.tab; })[0] || TABS[0];
+    var p = period(), n = $('nav'), v = $('view'), ch = $('chips'), T = tabs(), cur = T.filter(function (t) { return t[0] === S.tab; })[0] || (lim() ? T[T.length - 1] : T[0]);
+    S.tab = cur[0];
     head(); controls(p);
     n.textContent = ''; v.textContent = ''; ch.textContent = '';
-    TABS.forEach(function (t) {
+    T.forEach(function (t) {
       var b = el('button'), s = document.createElementNS(SVG, 'svg'), pa = document.createElementNS(SVG, 'path');
       s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', ICON[t[0]]); s.appendChild(pa);
       b.type = 'button'; b.setAttribute('aria-pressed', String(t[0] === cur[0])); add(b, s, el('span', '', t[1]));
@@ -489,8 +564,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       b.addEventListener('click', function () { var t = $(a[0]); if (!t) return; pick = a[0]; pickAt = Date.now(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); spy(); }); ch.appendChild(b);
     });
     var df = $('defs'); df.textContent = '';
-    DEFS.forEach(function (x) { add(df, add(el('p'), el('b', '', x[0] + ' — '), document.createTextNode(x[1]))); });
-    add(df, el('p', '', 'Цифры по ' + dmy(D.through) + ' включительно, обновляются каждое утро. Цифры считает скрипт по правилам бота ОП, без нейросети.'));
+    DEFS.filter(function (x) { return !lim() || x[2]; }).forEach(function (x) { add(df, add(el('p'), el('b', '', x[0] + ' — '), document.createTextNode(x[1]))); });
+    add(df, el('p', '', lim() ? 'Цифры по ' + dmy(D.through) + ' включительно. Их считает скрипт, без нейросети.' : 'Цифры по ' + dmy(D.through) + ' включительно, обновляются каждое утро. Цифры считает скрипт по правилам бота ОП, без нейросети.'));
     spy();
   }
   function spy() {
@@ -524,7 +599,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function show(r) {
     R = r;
     if (!r.data) { $('login').classList.remove('hide'); $('msg').textContent = 'Вход выполнен, но цифры ещё не загружены. Они появятся после утреннего обновления.'; return; }
-    D = r.data; prep();
+    D = r.data; norm(); prep();
     $('ava').textContent = String(R.user.name || '?').slice(0, 1).toUpperCase();
     profile();
     $('login').classList.add('hide'); $('app').classList.remove('hide');
@@ -552,7 +627,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var tk = store.get();
     if (!tk || !D || document.hidden || $('app').classList.contains('hide')) return;
     var ae = document.activeElement; if (ae && /^(INPUT|SELECT)$/.test(ae.tagName)) return;
-    api({ api: 'data', token: tk }, function (r) { if (r && r.ok && r.data && r.data.updated !== D.updated) { var y = window.scrollY; R = r; D = r.data; prep(); draw(); window.scrollTo(0, y); } }, true);
+    api({ api: 'data', token: tk }, function (r) { if (r && r.ok && r.data && r.data.updated !== D.updated) { var y = window.scrollY; R = r; D = r.data; norm(); prep(); draw(); window.scrollTo(0, y); } }, true);
   }
   setInterval(refresh, 300000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
