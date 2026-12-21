@@ -5,6 +5,10 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   'use strict';
   var D = null, R = null;
   var S = { tab: 'home', per: 'week', from: null, to: null, brand: null, dir: null, mgr: '', site: null, cmon: null, pmon: null, allDrops: false };
+  // Версия страницы: сборка подставляет номер. Вышла новая — открытая вкладка сама перезагрузится и вернёт раздел, бренд и период.
+  var VER = 'cc42ebcd1610', keepY = 0;
+  try { var kept = JSON.parse(sessionStorage.getItem('sbgdash.keep') || 'null'); sessionStorage.removeItem('sbgdash.keep');
+        if (kept && kept.S) { for (var kk in S) if (kk in kept.S) S[kk] = kept.S[kk]; keepY = +kept.y || 0; } } catch (e) {}
   var ROLE = { owner: 'Полная панель: продукты, менеджеры, входы', boss: 'Руководитель: цифры по продуктам и журнал задач', mertech: 'Mertech: цифры направления и журнал задач', content: 'Контент: сайт и публикации обоих брендов' };
   var RNAME = { owner: 'полная панель', boss: 'руководитель', mertech: 'только Mertech', content: 'сайт и контент' };
   var SVG = 'http://www.w3.org/2000/svg', nb = ' ';
@@ -604,6 +608,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     profile();
     $('login').classList.add('hide'); $('app').classList.remove('hide');
     draw();
+    if (keepY) { window.scrollTo(0, keepY); keepY = 0; }
   }
   function ask(text) { $('app').classList.add('hide'); $('login').classList.remove('hide'); $('msg').textContent = text || ''; $('go').disabled = false; $('pw').focus(); }
   function fail() { ask('Нет связи с сервером. Обновите страницу и попробуйте ещё раз.'); }
@@ -629,8 +634,20 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var ae = document.activeElement; if (ae && /^(INPUT|SELECT)$/.test(ae.tagName)) return;
     api({ api: 'data', token: tk }, function (r) { if (r && r.ok && r.data && r.data.updated !== D.updated) { var y = window.scrollY; R = r; D = r.data; norm(); prep(); draw(); window.scrollTo(0, y); } }, true);
   }
-  setInterval(refresh, 300000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  function vcheck() {
+    if (VER.charAt(0) === '_' || document.hidden) return;
+    var ae = document.activeElement; if (ae && /^(INPUT|SELECT)$/.test(ae.tagName)) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.ok ? x.json() : null; }).then(function (j) {
+      var v = j && /^[0-9a-f]{6,20}$/.test(j.v || '') ? j.v : null;
+      if (!v || v === VER) return;
+      try { if (sessionStorage.getItem('sbgdash.tried') === v) return;      // одна попытка на версию: без круга перезагрузок
+            sessionStorage.setItem('sbgdash.tried', v);
+            if (D) sessionStorage.setItem('sbgdash.keep', JSON.stringify({ S: S, y: window.scrollY })); } catch (e) { return; }
+      location.replace(location.pathname + '?v=' + v);
+    }).catch(function () {});
+  }
+  setInterval(function () { refresh(); vcheck(); }, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); vcheck(); } });
 
   var t = store.get();
   if (!t) ask('');
