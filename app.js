@@ -6,7 +6,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   var D = null, R = null;
   var S = { tab: 'home', per: 'week', from: null, to: null, brand: null, dir: null, mgr: '', site: null, cmon: null, pmon: null, allDrops: false };
   // Версия страницы: сборка подставляет номер. Вышла новая — открытая вкладка сама перезагрузится и вернёт раздел, бренд и период.
-  var VER = 'cc42ebcd1610', keepY = 0;
+  var VER = 'd9c92aa6473b', keepY = 0;
   try { var kept = JSON.parse(sessionStorage.getItem('sbgdash.keep') || 'null'); sessionStorage.removeItem('sbgdash.keep');
         if (kept && kept.S) { for (var kk in S) if (kk in kept.S) S[kk] = kept.S[kk]; keepY = +kept.y || 0; } } catch (e) {}
   var ROLE = { owner: 'Полная панель: продукты, менеджеры, входы', boss: 'Руководитель: цифры по продуктам и журнал задач', mertech: 'Mertech: цифры направления и журнал задач', content: 'Контент: сайт и публикации обоих брендов' };
@@ -14,6 +14,17 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   var SVG = 'http://www.w3.org/2000/svg', nb = ' ';
   var $ = function (id) { return document.getElementById(id); };
   var EXEC = 'https://script.google.com/macros/s/AKfycbzr1MgGitY9xM32ObS8BLFiTDtWoeWmhpp3FPrUvXEN7e5PtP55F7yPwIRoEzexghgl/exec';
+  // Небо пульта: звёзды расставляются один раз. Стили задаются свойствами, а не атрибутом: так разрешает CSP страницы.
+  (function () {
+    var box = $('sky'), seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; box && i < 150; i++) {
+      var d = document.createElement('i'), big = rnd() < .12;
+      d.style.left = rnd() * 100 + '%'; d.style.top = rnd() * 100 + '%'; d.style.opacity = .25 + rnd() * .6;
+      if (big) { d.className = 't'; d.style.animationDelay = '-' + (rnd() * 4).toFixed(1) + 's'; }
+      box.appendChild(d);
+    }
+  })();
   function api(body, done, quiet) {
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
     fetch(EXEC, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -30,7 +41,9 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   var MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
   /* ---------- мелочи ---------- */
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  // неразрывные пробелы после коротких слов и между числом и тем, что за ним
+  function tie(s) { return String(s).replace(/(^|[\s(«\u00a0])([А-Яа-яЁёA-Za-z]{1,2}) /g, '$1$2\u00a0').replace(/(\d) (?=[А-Яа-яЁё$%])/g, '$1\u00a0').replace(/ (?=—)/g, '\u00a0'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = tie(text); return e; }
   function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
   function ok(n) { return n !== null && n !== undefined && isFinite(n); }
   function num(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, nb); }
@@ -144,6 +157,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     c.list.forEach(function (x) { add(ul, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
     add(k, el('b', '', c.bad ? 'К цифрам есть замечания' : 'Цифрам можно верить'), el('span', '', 'Набор собирает скрипт каждые 30' + nb + 'минут с' + nb + '07:30 до' + nb + '23:30, без нейросети. Страница подтягивает новое сама.'), ul);
   }
+  var perBox = null;
   function controls(p) {
     var c = $('ctl'), rb = el('div', 'ribbon'), B = brands(); c.textContent = '';
     if (B.length > 1) {
@@ -160,14 +174,15 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       b.addEventListener('click', function () { if (x[0] === 'custom' && !S.from) { S.from = D.periods.week.cur[0]; S.to = D.through; } set('per', x[0]); });
       rb.appendChild(b);
     });
-    c.appendChild(rb);
+    var pc = S.tab === 'home' && !lim() ? (perBox = el('div', 'per')) : (perBox = null, c);
+    pc.appendChild(rb);
     if (S.per === 'custom') {
       var w = el('div', 'custom'), f = el('input'), t = el('input');
       [[f, 'from'], [t, 'to']].forEach(function (x) { x[0].type = 'date'; x[0].min = winStart(); x[0].max = D.through; x[0].value = S[x[1]]; x[0].setAttribute('aria-label', x[1] === 'from' ? 'С какого дня' : 'По какой день');
         x[0].addEventListener('change', function () { if (x[0].value) set(x[1], x[0].value); }); });
-      add(c, add(w, f, document.createTextNode('—'), t));
+      add(pc, add(w, f, document.createTextNode('—'), t));
     }
-    add(c, el('p', 'pline', 'Период: ' + p.name + ', ' + p.cmp + '.'));
+    add(pc, el('p', 'pline', 'Период: ' + p.name + ', ' + p.cmp + '.'));
     var fl = el('div', 'filters');
     function sel(label, opts, cur, on) {
       var l = el('label'), s = el('select'); l.appendChild(el('span', '', label));
@@ -293,6 +308,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       if (!r.from) nm.appendChild(el('span', 'tag warn', r.total ? (r.term ? 'старт уточняется' : 'старт не назначен') : r.term || 'не в' + nb + 'этом месяце'));
       else if (!started) nm.appendChild(el('span', 'tag', 'старт ' + dm(r.from)));
       else if (T > r.to) nm.appendChild(el('span', 'tag', 'период закончен'));
+      else if (known && D.tlast && !sumDays(r.dir, D.periods.week.cur[0], T)[0] && !(D.today && D.today[r.dir] && D.today[r.dir][0])) nm.appendChild(el('span', 'tag warn', 'реклама на' + nb + 'паузе'));
       else nm.appendChild(el('span', 'tag ok', 'идёт'));
       line = r.from ? span([r.from, r.to]) + ',' + nb + plural(daysBetween(r.from, r.to) + 1, ['день', 'дня', 'дней']) : (r.total && r.term ? r.term.charAt(0).toUpperCase() + r.term.slice(1) : '');
       add(t, nm, line ? el('span', '', line) : null, r.per_day ? el('span', '', usd0(r.per_day) + nb + 'в' + nb + 'день') : null, r.goal ? el('span', 'goal', 'Цель: ' + r.goal) : null);
@@ -306,16 +322,138 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (nsum > 1) add(ul, add(el('li', 'sum'), add(el('div', 't'), el('b', '', 'Итого на ' + mname(L[0].to)), el('span', '', plural(nsum, ['продукт', 'продукта', 'продуктов']) + ', разбивка выше' + (out.length ? (out.length > 1 ? '. Без строк «' : '. Без строки «') + out.join('», «') + '»' : ''))), add(el('div', 'v'), el('b', '', usd0(sum)))));
     return add(c, ul);
   }
-  // Сегодня: неполный день на момент последнего сбора. Показываем, только если сбор был сегодня (по Ташкенту).
+  /* ---------- Сегодня: пульт по одобренному макету (24.12.2026). Только цифры сервера; чего нет — «нет данных». ---------- */
+  var ND = 'нет данных';
+  var WDN = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+  var TICON = {
+    spend: ['#f5c451', [['circle', { cx: 42, cy: 42, r: 30, 'stroke-dasharray': '3 6', opacity: .6 }], ['path', { d: 'M52 31c-3-5-20-6-20 3 0 10 21 6 21 16 0 9-18 9-22 2M42 22v40' }]], [[42, 12, 4], [69, 55, 3], [17, 58, 3]]],
+    leads: ['#7dd3c8', [['circle', { cx: 42, cy: 30, r: 12 }], ['path', { d: 'M18 68c2-17 12-22 24-22s22 5 24 22' }], ['path', { d: 'M31 25 14 16M53 26l19-8', 'stroke-dasharray': '3 5', opacity: .6 }]], [[14, 16, 4], [72, 18, 3], [18, 68, 3], [66, 68, 3]]],
+    quals: ['#9fb4ff', [['path', { d: 'm42 12 9 20 21 2-16 15 5 22-19-12-19 12 5-22-16-15 21-2z' }]], [[42, 12, 4], [72, 34, 3], [12, 34, 3], [61, 71, 3], [23, 71, 3]]] };
+  function glyph(k) {
+    var d = TICON[k], s = document.createElementNS(SVG, 'svg');
+    function mk(tag, at, to) { var e = document.createElementNS(SVG, tag); for (var n in at) e.setAttribute(n, at[n]); to.appendChild(e); return e; }
+    s.setAttribute('viewBox', '0 0 84 84'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', d[0]); s.setAttribute('stroke-width', '2'); s.setAttribute('aria-hidden', 'true');
+    d[1].forEach(function (x) { mk(x[0], x[1], s); });
+    var g = mk('g', { fill: d[0], stroke: 'none' }, s);
+    d[2].forEach(function (x) { mk('circle', { cx: x[0], cy: x[1], r: x[2] }, g); });
+    return s;
+  }
+  function dlong(s) { return +s.slice(8, 10) + nb + MONG[+s.slice(5, 7) - 1]; }
+  function kcard(icon, label, value, note, subs) {
+    var c = el('div', 'dc k'), top = el('div');
+    add(top, el('span', 'l', label), el('b', 'v' + (value === '—' ? ' none' : ''), value), note ? el('span', 'cmp', note) : null);
+    add(c, top, glyph(icon));
+    subs.forEach(function (x) { add(c, add(el('div', 'sub'), el('span', '', x[0]), el('b', '', x[1]))); });
+    return c;
+  }
+  function todayCards(dir, live) {
+    var a = null, w = { kind: 'week', cur: D.periods.week.cur, prev: D.periods.week.prev }, wk = vals(dir, w, 'cur');
+    if (live) {
+      a = [0, 0, 0, 0, 0];
+      (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { var x = D.today[d]; if (x) for (var i = 0; i < 5; i++) a[i] += x[i]; });
+      if (isAll(dir) && nd() && ok(nd().today)) a[0] += nd().today;
+    }
+    // Реклама стоит: за сегодня и за 7 дней нет ни расхода, ни заявок — вместо ряда нулей одна строка с днём последнего расхода из выгрузки.
+    if ((!a || (!a[0] && !a[1])) && !wk.spend && !wk.leads && D.tlast) {
+      var last = '';
+      (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { if (D.tlast[d] > last) last = D.tlast[d]; });
+      if (isAll(dir) && nd() && nd().last > last) last = nd().last;
+      if (last) return [add(el('div', 'dc s3 idle'), el('p', 'big', 'Реклама сейчас не' + nb + 'идёт'), el('p', '', 'Последний расход: ' + dlong(last) + '.'))];
+    }
+    // «Вчера на это время» — снимок сбора сутки назад (tprev). Нет снимка по каждому направлению — строки нет.
+    var y = null, P = D.tprev, L = isAll(dir) ? bdirs() : [dir];
+    if (a && P && L.every(function (d) { return P[d] && P[d].length === 5; })) {
+      y = [0, 0, 0, 0, 0]; L.forEach(function (d) { for (var i = 0; i < 5; i++) y[i] += P[d][i]; });
+      if (isAll(dir) && nd()) { if (ok(nd().tprev)) y[0] += nd().tprev; else y = null; }
+    }
+    var no = a ? '' : 'сегодня ещё не собрано', week = 'За 7 дней по ' + dm(w.cur[1]), was = function (i, f) { return y ? 'вчера на это время: ' + f(y[i]) : no; };
+    return [
+      kcard('spend', 'Потратили на' + nb + 'рекламу', a ? usd0(a[0]) : '—', was(0, usd0), [[week, usd0(wk.spend)]]),
+      kcard('leads', 'Лиды', a ? num(a[1]) : '—', was(1, num), [['Цена лида', a && a[1] ? usd1(a[0] / a[1]) : '—'], ['Без итога звонка', a ? num(a[4]) : '—']]),
+      kcard('quals', 'Квалы', a ? num(a[2]) : '—', was(2, num), [['Цена квала', a && a[2] ? usd1(a[0] / a[2]) : '—']])];
+  }
+  function funnel(dir) {
+    var w = D.periods.week, x = vals(dir, { kind: 'week', cur: w.cur, prev: w.prev }, 'cur'), c = el('div', 'dc fn'), box = el('div', 'fun');
+    // Показы и «дозвонились» за те же 7 дней (t7). Охват по продуктам не складывается, поэтому показы, а не люди.
+    var T = D.t7, L = isAll(dir) ? bdirs() : [dir], imp = null, reached = null;
+    if (T && L.every(function (d) { return T[d] && ok(T[d].imp) && ok(T[d].reached); })) {
+      imp = 0; reached = 0; L.forEach(function (d) { imp += T[d].imp; reached += T[d].reached; });
+      if (isAll(dir) && nd() && ok(nd().imp7)) imp += nd().imp7;
+    }
+    var h = el('h3', '', 'Воронка до' + nb + 'оплаты'); h.appendChild(el('small', '', 'За 7 дней, ' + span(w.cur) + '.' + (!imp ? '' : ' Показов рекламы: ' + num(imp) + '.')));
+    [['Заявка', x.leads], ['Дозвонились', reached], ['Квал', x.quals], ['Сделка', x.deals], ['Оплата', null]].forEach(function (s) {
+      var has = ok(s[1]), r = el('div', 'fr' + (has ? '' : ' nd')), t = el('div', 't');
+      if (!has && s[0] !== 'Оплата') return;
+      if (has && s[1] > 0) { var i = el('i'); i.style.width = Math.max(1, Math.min(100, Math.round(s[1] * 100 / (x.leads || 1)))) + '%'; t.appendChild(i); }
+      add(box, add(r, el('span', '', s[0]), t, el('b', '', has ? num(s[1]) : ND)));
+    });
+    return add(c, h, box);
+  }
+  // Где теряем: разрыв воронки за текущий месяц, как его посчитал сервер. По нескольким продуктам не складываем.
+  function losing(dir) {
+    var c = el('div', 'dc lose'), L = [];
+    (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { var rows = D.chain && D.chain[d]; if (rows && rows.length && D.steps) L.push([d, rows[rows.length - 1]]); });
+    var W = waitRows(dir);
+    if (!L.length && !W) return null;
+    add(c, el('h3', '', L.length ? 'Где теряем больше всего' : 'Скорость первого ответа'));
+    if (L.length) {
+      var mon = L[0][1].period, OPEN = ' Месяц ещё идёт: часть заявок в' + nb + 'работе, цифры изменятся.', open = L.some(function (x) { return x[1].open; });
+      var why = function (r) { return String(r.why).replace(' Месяц ещё идёт: часть заявок в работе, цифры изменятся.', ''); };
+      if (L.length > 1 && L.some(function (x) { return x[1].weak >= 0; })) L = L.filter(function (x) { return x[1].weak >= 0; });
+      var step = function (r) { return r.weak < 0 ? 'Явного разрыва нет' : 'Шаг «' + D.steps[r.weak] + '»'; };
+      if (L.some(function (x) { return x[1].weak >= 0; })) c.className += ' hot';
+      if (L.length === 1) add(c, el('p', 'big', step(L[0][1])), el('p', 'why1', (L[0][0] !== dir ? L[0][0] + '. ' : '') + why(L[0][1])));
+      else L.forEach(function (x) { add(c, add(el('div', 'why1'), el('b', '', x[0] + ': ' + step(x[1]).replace('Явного', 'явного').replace('Шаг', 'шаг')), el('span', '', why(x[1])))); });
+      add(c, el('p', 'why1', 'Считается за ' + mname(mon) + ', не за 7' + nb + 'дней.' + (open ? OPEN : '')));
+    }
+    return add(c, W);
+  }
+  // Ждут дольше нормы и время до первой отметки: приходит только владельцу (R.owner.wait), нормы есть у Mertech и Logus.
+  function waitRows(dir) {
+    var O = R.owner && R.owner.wait, L = [];
+    if (!O) return null;
+    (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { if (O[d] && ok(O[d].norm) && ok(O[d].late)) L.push([d, O[d]]); });
+    if (L.length !== 1) return null;
+    var x = L[0][1], box = el('div', 'norm'), nm = isAll(dir) ? ' ' + L[0][0].replace(' HMS', '') : '';
+    if (x.away && !x.late) add(box, add(el('div', 'nfull'), el('span', '', 'Первый ответ' + nm + ', норма ' + x.norm + nb + 'мин'), el('b', 'late', 'Менеджер на' + nb + 'паузе с' + nb + dlong(x.away))));
+    else add(box, add(el('div'), el('span', '', 'Ждут дольше нормы' + nm + ', ' + x.norm + nb + 'мин'), el('b', x.late ? 'late' : '', num(x.late))));
+    if (ok(x.med)) add(box, add(el('div'), el('span', '', 'До первой отметки менеджера, медиана за 7' + nb + 'дней'), el('b', x.med > x.norm ? 'late' : '', num(x.med) + nb + 'мин')));
+    return box;
+  }
+  // Кто чем занят: только маркетинг и разработка, без сроков и без отдела продаж. Кто не попал в список — не показывается.
+  var TEAMS = [['Руслан', /руслан/i], ['Алиса', /алиса/i], ['Разработка', /разработ/i], ['Маркетинг', /маркет|реклам|креатив|контент|аналит|леон|(^|[^a-z])pm([^a-z]|$)/i]];
+  function busy() {
+    var J = R.journal, c = el('div', 'dc s3'), g = el('div', 'busy'), mine = S.brand === 'Mertech' ? /mertech/i : /sbg|logus|r-keeper|set retail/i;
+    add(c, el('h3', '', 'Кто чем занят'));
+    if (!J) return null;
+    var one = bdirs().length < 2;
+    var by = TEAMS.map(function () { return []; });
+    (J.work || []).forEach(function (r) {
+      if (!mine.test(String(r.dir))) return;
+      for (var i = 0; i < TEAMS.length; i++) if (TEAMS[i][1].test(String(r.who))) { by[i].push(r); return; }
+    });
+    TEAMS.forEach(function (t, i) {
+      if (i === 3 && !by[i].length) return;
+      var ul = el('ul');
+      by[i].slice(0, 4).forEach(function (r) { add(ul, add(el('li'), el('span', '', r.task), one ? null : el('small', '', r.dir))); });
+      add(g, add(el('div'), el('h4', '', t[0]), by[i].length ? ul : el('p', 'empty', 'задач в журнале нет'),
+        by[i].length > 4 ? el('p', 'empty', 'и ещё ' + (by[i].length - 4) + ', все в разделе «Продажи»') : null));
+    });
+    return add(c, g);
+  }
   function today(dir) {
-    var up = D.updated || '', now = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), a = [0, 0, 0, 0, 0];
-    if (!D.today || up.slice(0, 10) !== now) return null;
-    (isAll(dir) ? bdirs() : [dir]).forEach(function (d) { var x = D.today[d]; if (x) for (var i = 0; i < 5; i++) a[i] += x[i]; });
-    if (isAll(dir) && nd() && ok(nd().today)) a[0] += nd().today;
-    var g = el('div', 'grid tday');
-    add(g, met(usd0(a[0]), 'расход', 'кабинет Meta'), met(num(a[1]), 'заявки', 'дошли в' + nb + 'Битрикс'),
-      met(num(a[2]), 'квалы', 'итог менеджера'), met(num(a[4]), 'без итога', 'менеджер ещё не отметил'));
-    return add(sec('s-today', 'Сегодня · на' + nb + up.slice(11, 16)), g, el('p', 'small', 'День ещё идёт: цифры неполные и' + nb + 'в' + nb + 'периоды ниже не входят. Обновляется каждые 30' + nb + 'минут.'));
+    var up = D.updated || '', now = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), live = !!D.today && up.slice(0, 10) === now;
+    var day = new Date(now + 'T00:00:00Z'), s = el('section'), head = el('div', 'head'), grid = el('div', 'dg');
+    s.id = 's-today';
+    add(head, el('h2', '', 'Сегодня'), el('p', '', WDN[day.getUTCDay()] + ', ' + day.getUTCDate() + nb + MONG[day.getUTCMonth()] + '. ' +
+      (live ? 'Данные на' + nb + up.slice(11, 16) + '.' : 'Сегодняшние цифры ещё не собраны.')));
+    var cards = todayCards(dir, live), lo = losing(dir), w7 = vals(dir, { kind: 'week', cur: D.periods.week.cur, prev: D.periods.week.prev }, 'cur');
+    // Реклама стоит и за 7 дней ни одной заявки — воронка из нулей не нужна; появится заявка — вернётся.
+    var fu = cards.length === 1 && !w7.leads ? null : funnel(dir);
+    cards.forEach(function (c) { grid.appendChild(c); });
+    if (fu) fu.className += lo ? ' s2' : ' s3'; else if (lo) lo.className += ' s3';
+    add(grid, fu, lo, busy());
+    return add(s, head, grid, el('p', 'note', 'День ещё идёт: цифры за сегодня неполные и в периоды ниже не входят. Обновляется каждые 30 минут.'));
   }
   function vHome(v, p) {
     var al = (D.alerts || []).filter(function (a) { return inBrand(a.dir); }), BL = buds(), many = bdirs().length > 1, all = isAll(S.dir), mT = MONG[+D.through.slice(5, 7) - 1];
@@ -326,12 +464,12 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       add(v, add(sec('s-num', S.dir + ' · цифры периода'), numbers(S.dir, p, false)),
         add(sec('s-main', 'Продукты ' + S.brand), dirRows(p), el('p', 'small', '«' + S.dir + '» — сумма этих строк. Нажмите на продукт, чтобы открыть его план и воронку.')),
         sDrops, sBud);
-      return [['s-num', 'Цифры'], ['s-main', 'Продукты'], ['s-drops', 'Проседает'], BL.length ? ['s-bud', 'Бюджет'] : null];
+      return [['s-today', 'Сегодня'], ['s-num', 'Цифры'], ['s-main', 'Продукты'], ['s-drops', 'Проседает'], BL.length ? ['s-bud', 'Бюджет'] : null];
     }
     add(v, add(sec('s-main', 'Главный показатель'), hero(S.dir)), sDrops, sBud,
       add(sec('s-num', S.dir + ' · цифры периода'), numbers(S.dir, p, false)),
       many ? add(sec('s-dirs', 'Продукты ' + S.brand), dirRows(p), el('p', 'small', 'Каждый продукт считается отдельно, сумма — в' + nb + '«' + allKey(S.brand) + '». Нажмите на строку, чтобы открыть продукт.')) : null);
-    return [['s-main', 'Главное'], ['s-drops', 'Проседает'], BL.length ? ['s-bud', 'Бюджет'] : null, ['s-num', 'Цифры'], many ? ['s-dirs', 'Продукты'] : null];
+    return [['s-today', 'Сегодня'], ['s-main', 'Главное'], ['s-drops', 'Проседает'], BL.length ? ['s-bud', 'Бюджет'] : null, ['s-num', 'Цифры'], many ? ['s-dirs', 'Продукты'] : null];
   }
 
   /* ---------- Реклама ---------- */
@@ -545,7 +683,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     ['Квал', 'заявка, по которой менеджер после разговора поставил итог «целевой»: клиент подходит под продукт.'],
     ['Сделка', 'заявка, которая стала сделкой в воронке Битрикса.'],
     ['Продажи', 'из рекламы в Битриксе пока не отмечаются, поэтому «нет данных», а не ноль.'],
-    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день показан отдельной строкой «Сегодня»: он ещё идёт, поэтому в' + nb + 'периоды и' + nb + 'сравнения не входит.'],
+    ['Откуда цифры', 'расход — кабинет Meta, заявки и итоги — таблицы форм и Битрикс, сайт — Яндекс Метрика. Сегодняшний день показан отдельным блоком «Сегодня»: он ещё идёт, поэтому в' + nb + 'периоды и' + nb + 'сравнения не входит.'],
     ['Контент', 'посты своих каналов в' + nb + 'Telegram и' + nb + 'Instagram. Telegram читается с' + nb + 'открытой страницы канала раз в' + nb + 'день. Пост моложе 3' + nb + 'дней ещё набирает просмотры и' + nb + 'в' + nb + 'средние не входит.', 1]];
   function draw() {
     var B = brands(), saved = bstore.get();
@@ -553,7 +691,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     var DO = dirOpts(); if (DO.indexOf(S.dir) < 0) S.dir = DO[0];
     $('app').className = S.brand === 'Mertech' ? 'b-mertech' : '';
     var p = period(), n = $('nav'), v = $('view'), ch = $('chips'), T = tabs(), cur = T.filter(function (t) { return t[0] === S.tab; })[0] || (lim() ? T[T.length - 1] : T[0]);
-    S.tab = cur[0];
+    S.tab = cur[0]; mark();
     head(); controls(p);
     n.textContent = ''; v.textContent = ''; ch.textContent = '';
     T.forEach(function (t) {
@@ -563,13 +701,14 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       b.addEventListener('click', function () { S.allDrops = false; set('tab', t[0]); window.scrollTo(0, 0); }); n.appendChild(b);
     });
     var anchors = cur[2](v, p).filter(Boolean);
+    if (perBox) { var st = $('s-today'); v.insertBefore(perBox, st ? st.nextSibling : v.firstChild); }
     anchors.forEach(function (a, i) {
       var b = el('button', i ? '' : 'on', a[1]); b.type = 'button'; b.setAttribute('data-s', a[0]);
-      b.addEventListener('click', function () { var t = $(a[0]); if (!t) return; pick = a[0]; pickAt = Date.now(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); spy(); }); ch.appendChild(b);
+      b.addEventListener('click', function () { var t = $(a[0]); if (!t) return; pick = a[0]; pickAt = Date.now(); t.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); spy(); }); ch.appendChild(b);
     });
     var df = $('defs'); df.textContent = '';
     DEFS.filter(function (x) { return !lim() || x[2]; }).forEach(function (x) { add(df, add(el('p'), el('b', '', x[0] + ' — '), document.createTextNode(x[1]))); });
-    add(df, el('p', '', lim() ? 'Цифры по ' + dmy(D.through) + ' включительно. Их считает скрипт, без нейросети.' : 'Цифры по ' + dmy(D.through) + ' включительно, обновляются каждое утро. Цифры считает скрипт по правилам бота ОП, без нейросети.'));
+    add(df, el('p', '', lim() ? 'Цифры по ' + dmy(D.through) + ' включительно. Их считает скрипт, без нейросети.' : 'Цифры по ' + dmy(D.through) + ' включительно, обновляются каждые 30' + nb + 'минут с' + nb + '07:30 до' + nb + '23:30. Цифры считает скрипт по правилам бота ОП, без нейросети.'));
     spy();
   }
   function spy() {
@@ -587,17 +726,39 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   var pick = null, pickAt = 0;
   var sp; window.addEventListener('scroll', function () { if (sp) return; sp = setTimeout(function () { sp = null; if (D) spy(); }, 80); }, { passive: true });
 
+  // Посещение: на сервер уходит только название открытой вкладки, не чаще раза в 30 минут на вкладку.
+  var seen = {};
+  function mark() {
+    var tk = store.get(), t = S.tab, now = Date.now();
+    if (!tk || !R || document.hidden || now - (seen[t] || 0) < 1800000) return;
+    seen[t] = now; api({ api: 'visit', token: tk, tab: t }, function (r) { if (!r || !r.ok) seen[t] = 0; }, true);
+  }
+  function when(at) { var d = new Date(new Date(at).getTime() + 5 * 3600e3).toISOString(); return d.slice(8, 10) + '.' + d.slice(5, 7) + nb + d.slice(11, 16); }
   function profile() {
     var p = $('prof'); p.textContent = '';
     add(p, el('b', '', R.user.name), el('span', '', ROLE[R.user.role] || ''));
     if (R.user.role === 'owner') {
-      var pl = el('ul'), ll = el('ul');
+      var pl = el('ul'), ll = el('ul'), vl = el('ul'), TN = {}; TABS.forEach(function (t) { TN[t[0]] = t[1]; });
+      var vf = /^\d{4}-\d\d-\d\d$/.test(R.visFrom || '') ? R.visFrom.slice(8) + '.' + R.visFrom.slice(5, 7) : '';
+      var tabsOf = function (a) { return (a || []).map(function (k) { return TN[k] || k; }).join(', '); };
+      (R.visits || []).forEach(function (x) {
+        var li = el('li', 'vis');
+        if (!x.at) { add(vl, add(li, el('b', '', x.name), el('span', '', vf ? 'с' + nb + vf + ' заходов нет' : 'заходов нет'))); return; }
+        var bt = add(el('button', 'vrow'), el('b', '', x.name), el('span', '', when(x.at))), box = el('div', 'vdays hide');
+        bt.type = 'button'; bt.setAttribute('aria-expanded', 'false');
+        add(li, bt, el('span', 'vt', 'Вкладки: ' + tabsOf(x.tabs) + '. За' + nb + '7' + nb + 'дней заходов:' + nb + x.n7), box);
+        (x.days || []).forEach(function (q) {
+          add(box, add(el('p', 'vday'), el('b', '', q.d.slice(8) + '.' + q.d.slice(5, 7) + ', последний в' + nb + when(q.at).slice(-5)), el('span', '', 'Заходов:' + nb + q.n + '. ' + tabsOf(q.tabs))));
+        });
+        bt.addEventListener('click', function (e) { e.stopPropagation(); var h = box.classList.toggle('hide'); bt.setAttribute('aria-expanded', String(!h)); });
+        add(vl, li);
+      });
       (R.people || []).forEach(function (x) { add(pl, add(el('li'), el('b', '', x.name), el('span', '', RNAME[x.role] || x.role))); });
       (R.log || []).slice(-5).reverse().forEach(function (x) { var d = new Date(new Date(x.at).getTime() + 5 * 3600e3).toISOString(); add(ll, add(el('li'), el('b', '', x.name), el('span', '', d.slice(8, 10) + '.' + d.slice(5, 7) + nb + d.slice(11, 16)))); });
-      add(p, el('h4', '', 'Кто имеет доступ'), pl, (R.log || []).length ? el('h4', '', 'Последние входы по паролю') : null, (R.log || []).length ? ll : null);
+      add(p, R.visits ? el('h4', '', 'Посещения') : null, R.visits ? vl : null, el('h4', '', 'Кто имеет доступ'), pl, (R.log || []).length ? el('h4', '', 'Последние входы по паролю') : null, (R.log || []).length ? ll : null);
     }
     var o = el('button', 'out', 'Выйти на этом устройстве'); o.type = 'button';
-    o.addEventListener('click', function () { store.set(null); D = null; R = null; S.tab = 'home'; S.dir = null; S.brand = null; p.classList.add('hide'); ask(''); });
+    o.addEventListener('click', function () { store.set(null); D = null; R = null; seen = {}; S.tab = 'home'; S.dir = null; S.brand = null; p.classList.add('hide'); ask(''); });
     p.appendChild(o);
   }
   function show(r) {
@@ -647,7 +808,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     }).catch(function () {});
   }
   setInterval(function () { refresh(); vcheck(); }, 300000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); vcheck(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); vcheck(); if (D && !$('app').classList.contains('hide')) mark(); } });
 
   var t = store.get();
   if (!t) ask('');
